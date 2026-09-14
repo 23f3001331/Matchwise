@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+*.db
+ml/data/resumes/*.csv
+ml/data/jobs/*.csv
+.DS_Store
+instance/
+.ipynb_checkpoints/
