@@ -7,9 +7,8 @@ __pycache__/
 # Node (frontend, if added later)
 node_modules/
 
-# Data files (any depth)
-ml/data/**/*.csv
-ml/data/**/*.json
+# Data (entire folder — regenerated from Kaggle, never commit)
+ml/data/
 
 # Database
 *.db
