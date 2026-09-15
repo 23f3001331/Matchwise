@@ -6,3 +6,10 @@ Known limitation: category coverage in job postings varies hugely (ARTS/AVIATION
 - Resumes: irregular multi-space formatting (harmless with .split()), no clear section delimiters (headers embedded inline), otherwise clean readable text
 - Job descriptions: cleaner structure with clear section labels, but sentences frequently glued together without spacing after periods (e.g. "customers.Insures") — requires regex fix before tokenization
 - No major encoding/garbling issues in either dataset
+
+## Day 2 — Preprocessing findings
+- Built manual tokenizer, punctuation removal, stopword filtering from scratch
+- Found and fixed: glued sentences (missing space after periods), words merged by slashes/hyphens
+- Found and fixed: 7 rows in job descriptions had null text, dropped before processing
+- Known limitation: glued-sentence fix can incorrectly split abbreviations (e.g. "U.S." → "U. S.")
+- Decision: kept standalone numbers in tokens (may carry signal like years of experience)
