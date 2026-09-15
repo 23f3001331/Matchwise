@@ -9,3 +9,5 @@ ml/data/jobs/*.csv
 .DS_Store
 instance/
 .ipynb_checkpoints/
+ml/data/resumes_clean.csv
+ml/data/jobs_filtered.csv
