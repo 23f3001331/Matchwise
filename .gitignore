@@ -1,13 +1,20 @@
+# Environment
 venv/
 __pycache__/
 *.pyc
 .env
+
+# Node (frontend, if added later)
 node_modules/
+
+# Data files (any depth)
+ml/data/**/*.csv
+ml/data/**/*.json
+
+# Database
 *.db
-ml/data/resumes/*.csv
-ml/data/jobs/*.csv
-.DS_Store
 instance/
+
+# OS/editor
+.DS_Store
 .ipynb_checkpoints/
-ml/data/resumes_clean.csv
-ml/data/jobs_filtered.csv
