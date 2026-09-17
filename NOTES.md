@@ -19,3 +19,10 @@ Known limitation: category coverage in job postings varies hugely (ARTS/AVIATION
 - Fit TfidfVectorizer on resumes (5000 features), reused same vectorizer (.transform, not .fit_transform) on job descriptions so both live in the same vector space
 - Built cosine similarity matching: given a resume, rank all job postings by similarity score
 - Sanity check: top matches for sample resumes roughly align with their labeled Category
+
+## Day 4 — Skill vocabulary
+- Built word-frequency counter from scratch, found raw top frequencies were dominated by generic job-posting language (experience, team, role) not real skills
+- Pivoted to candidate-list validation approach: checked ~40 hand-picked skill terms against real frequency in job postings
+- Found and fixed 2 bugs: exact-match vs substring-match bug (caused 'r' to match 1.9M times via substring), and multi-word skills needing full-text search instead of tokenized word matching
+- Dropped 'r' from vocabulary — too ambiguous as standalone token
+- Final vocabulary: kept skills at 30+ occurrence threshold, saved to skills_vocab.json
