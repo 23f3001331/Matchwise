@@ -26,3 +26,10 @@ Known limitation: category coverage in job postings varies hugely (ARTS/AVIATION
 - Found and fixed 2 bugs: exact-match vs substring-match bug (caused 'r' to match 1.9M times via substring), and multi-word skills needing full-text search instead of tokenized word matching
 - Dropped 'r' from vocabulary — too ambiguous as standalone token
 - Final vocabulary: kept skills at 30+ occurrence threshold, saved to skills_vocab.json
+## Day 5 — Embedding-based matching (bge-small)
+- Encoded resumes and job descriptions using pretrained bge-small-en-v1.5 (384-dim vectors)
+- Compared against Day 3's TF-IDF results on the same test resume (HR category)
+- Findings: embeddings produced much higher, more confident similarity scores (0.73-0.75 vs TF-IDF's 0.26-0.28)
+- Embeddings correctly surfaced "Office and HR Administrator" as top match
+- Found a real limitation: embeddings ranked a HEALTHCARE-category job ("Account Director, Medical Communications") above several genuine HR postings — likely due to shared general professional/administrative vocabulary, not role-specific similarity
+- Conclusion: TF-IDF stayed more conservative but category-consistent; embeddings had higher confidence but some semantic drift. A hybrid approach (embeddings + skill-vocabulary keyword signal) may reduce this drift — worth exploring
