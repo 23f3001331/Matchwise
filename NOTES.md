@@ -33,3 +33,8 @@ Known limitation: category coverage in job postings varies hugely (ARTS/AVIATION
 - Embeddings correctly surfaced "Office and HR Administrator" as top match
 - Found a real limitation: embeddings ranked a HEALTHCARE-category job ("Account Director, Medical Communications") above several genuine HR postings — likely due to shared general professional/administrative vocabulary, not role-specific similarity
 - Conclusion: TF-IDF stayed more conservative but category-consistent; embeddings had higher confidence but some semantic drift. A hybrid approach (embeddings + skill-vocabulary keyword signal) may reduce this drift — worth exploring
+## Day 6 — RAG (Retrieval-Augmented Generation)
+- Learned RAG concept: retrieve relevant context, feed it + question into LLM prompt, get grounded answer instead of generic one
+- Hit real infrastructure issue: Hugging Face deprecated old api-inference.huggingface.co endpoint in favor of Inference Providers (router.huggingface.co) — required fine-grained token with "Make calls to Inference Providers" permission
+- Built working RAG pipeline: retrieval = pulling real resume/JD/match data (no vector DB needed, data already structured), generation = Llama-3.1-8B-Instruct via HF Inference Providers
+- Validated with comparison: same question with vs without retrieved context — with-context answer was specific and grounded in actual resume/JD content; without-context answer was generic
