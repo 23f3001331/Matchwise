@@ -38,3 +38,5 @@ Known limitation: category coverage in job postings varies hugely (ARTS/AVIATION
 - Hit real infrastructure issue: Hugging Face deprecated old api-inference.huggingface.co endpoint in favor of Inference Providers (router.huggingface.co) — required fine-grained token with "Make calls to Inference Providers" permission
 - Built working RAG pipeline: retrieval = pulling real resume/JD/match data (no vector DB needed, data already structured), generation = Llama-3.1-8B-Instruct via HF Inference Providers
 - Validated with comparison: same question with vs without retrieved context — with-context answer was specific and grounded in actual resume/JD content; without-context answer was generic
+## Day 6 wrap-up
+RAG pipeline complete: retrieval + LLM generation working, validated with/without-context comparison, security issue (exposed token) found and fixed via .env.
