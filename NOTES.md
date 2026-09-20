@@ -45,3 +45,10 @@ RAG pipeline complete: retrieval + LLM generation working, validated with/withou
 - Added stratified train/test split + SMOTE oversampling (applied only to training data, after split, to avoid test-set leakage)
 - Result: accuracy improved to 77.9%, macro-avg F1 improved from 0.70 to 0.75
 - Per-class effect was uneven: AGRICULTURE improved substantially (F1 0.35→0.70), BPO improved modestly (0.40→0.50), but AUTOMOBILE slightly declined (0.44→0.40) — shows SMOTE's synthetic oversampling doesn't uniformly help all minority classes, likely depends on how much genuine diversity exists in the few real examples available to interpolate from
+## Day 7 (Part 2) — DistilBERT fine-tuning
+- Fine-tuned distilbert-base-uncased (3 epochs, Colab T4 GPU, ~2.5 min training time) for resume category classification
+- Result: 82.9% accuracy, beating classical XGBoost+SMOTE (77.9%)
+- KEY FINDING: DistilBERT performed excellently on well-represented categories (near-perfect on ACCOUNTANT, FINANCE, HR, BUSINESS-DEVELOPMENT) but completely failed (F1=0.00) on the two most data-scarce categories: AUTOMOBILE (~29 total examples) and BPO (~18 total examples)
+- By contrast, XGBoost+SMOTE handled these same scarce categories much more gracefully (AUTOMOBILE F1=0.40, BPO F1=0.50) — SMOTE's synthetic oversampling gave it enough signal where DistilBERT, with no such mechanism and ~66M parameters needing more data, essentially gave up on those classes
+- PRINCIPLE: deep learning's advantage is conditional on data volume — not universally "better," better specifically when there's enough data to justify its larger capacity
+- FUTURE README TALKING POINT: potential hybrid design — DistilBERT for well-represented categories, fall back to SMOTE-augmented classical model for severely underrepresented ones
