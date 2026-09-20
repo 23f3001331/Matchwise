@@ -40,3 +40,8 @@ Known limitation: category coverage in job postings varies hugely (ARTS/AVIATION
 - Validated with comparison: same question with vs without retrieved context — with-context answer was specific and grounded in actual resume/JD content; without-context answer was generic
 ## Day 6 wrap-up
 RAG pipeline complete: retrieval + LLM generation working, validated with/without-context comparison, security issue (exposed token) found and fixed via .env.
+## Day 7 (Part 1) — Classical prediction: XGBoost + SMOTE
+- Baseline XGBoost (TF-IDF features): 74.6% accuracy, but per-class analysis showed severe underperformance on minority categories (AGRICULTURE F1=0.35, BPO F1=0.40, AUTOMOBILE F1=0.44) — directly tied to class imbalance identified in Day 1 EDA
+- Added stratified train/test split + SMOTE oversampling (applied only to training data, after split, to avoid test-set leakage)
+- Result: accuracy improved to 77.9%, macro-avg F1 improved from 0.70 to 0.75
+- Per-class effect was uneven: AGRICULTURE improved substantially (F1 0.35→0.70), BPO improved modestly (0.40→0.50), but AUTOMOBILE slightly declined (0.44→0.40) — shows SMOTE's synthetic oversampling doesn't uniformly help all minority classes, likely depends on how much genuine diversity exists in the few real examples available to interpolate from
