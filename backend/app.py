@@ -4,7 +4,7 @@ from models import db
 def create_app():
     app = Flask(__name__)
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///matchwise.db'
-    app.config['SECRET_KEY'] = 'dev-secret-change-later'
+    app.config['SECRET_KEY'] = 'devkey'
 
     db.init_app(app)
 
@@ -13,7 +13,7 @@ def create_app():
 
     @app.route('/')
     def home():
-        return {'status': 'MatchWise API running'}
+        return {'status': 'MatchWise API is running'}
 
     return app
 
