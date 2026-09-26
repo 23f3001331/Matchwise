@@ -60,3 +60,12 @@ RAG pipeline complete: retrieval + LLM generation working, validated with/withou
 - Found and fixed a substring-matching bug in get_skill_gap (single-letter terms like "r" were matching inside any word) — fixed using regex word-boundary matching
 - Found that automated frequency validation still let some noise through (company names, stray fragments) — required a manual review pass to catch what statistics alone missed
 - Started FastAPI application (hf-space/app.py) with basic routing structure, to be deployed to Hugging Face Spaces as the dedicated inference layer, separate from the Flask application
+## Day 9 — Full-stack integration, HF Spaces deployment
+- Built Flask auth (register/login) and core routes (upload, submit JD, match)
+- Built Vue frontend: resume/JD input, match results display
+- Fixed CORS issue (flask-cors) for cross-origin frontend-backend communication
+- Deployed inference layer to Hugging Face Spaces — pivoted from planned FastAPI/Docker to Gradio due to HF's Docker SDK becoming paid-only (recent platform change)
+- Hit and resolved: gradio/huggingface_hub version conflicts, HF's binary file Xet storage requirement, git history issues from repo reset, ZeroGPU-only free tier requiring @spaces.GPU decorator (another recent platform change)
+- Fixed a real duplicate-function bug: old requests-based match_direct() silently overrode the new gradio_client version in routes.py — Python uses last-defined function when names collide
+- End-to-end chain now fully working: Vue -> Flask -> deployed HF Space (TF-IDF + embeddings + skill-gap) -> back to Vue
+- Key lesson: real-world deployment involves navigating platform changes and infrastructure quirks that don't show up in tutorials — genuine, valuable debugging experience
