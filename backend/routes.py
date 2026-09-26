@@ -1,10 +1,23 @@
 from flask import Blueprint, request, jsonify
-import requests
+from gradio_client import Client
 from models import db, Resume, JobDescription, MatchResult
 
 main_bp = Blueprint('main', __name__)
 
-HF_SPACE_URL = "https://your-username-matchwise.hf.space"  # update after deployment
+hf_client = Client("ruchi926/matchwise-inference")
+
+def run_match(resume_text, jd_text):
+    embedding_score, tfidf_score, matched_skills, missing_skills = hf_client.predict(
+        resume_text=resume_text,
+        jd_text=jd_text,
+        api_name="/predict"
+    )
+    return {
+        "embedding_score": embedding_score,
+        "tfidf_score": tfidf_score,
+        "matched_skills": matched_skills,
+        "missing_skills": missing_skills
+    }
 
 @main_bp.route('/upload-resume', methods=['POST'])
 def upload_resume():
@@ -28,19 +41,18 @@ def match():
     resume = Resume.query.get(data['resume_id'])
     jd = JobDescription.query.get(data['jd_id'])
 
-    response = requests.post(f"{HF_SPACE_URL}/match", json={
-        "resume_text": resume.text,
-        "jd_text": jd.text
-    })
-    result = response.json()
+    result = run_match(resume.text, jd.text)
+
+    matched = result.get('matched_skills') or []
+    missing = result.get('missing_skills') or []
 
     match_result = MatchResult(
         resume_id=resume.id,
         jd_id=jd.id,
         tfidf_score=result.get('tfidf_score'),
         embedding_score=result.get('embedding_score'),
-        matched_skills=','.join(result.get('matched_skills', [])),
-        missing_skills=','.join(result.get('missing_skills', []))
+        matched_skills=','.join(matched) if isinstance(matched, list) else str(matched),
+        missing_skills=','.join(missing) if isinstance(missing, list) else str(missing)
     )
     db.session.add(match_result)
     db.session.commit()
@@ -50,8 +62,5 @@ def match():
 @main_bp.route('/match-direct', methods=['POST'])
 def match_direct():
     data = request.get_json()
-    response = requests.post(f"{HF_SPACE_URL}/match", json={
-        "resume_text": data['resume_text'],
-        "jd_text": data['jd_text']
-    })
-    return jsonify(response.json()), 200
+    result = run_match(data['resume_text'], data['jd_text'])
+    return jsonify(result), 200
