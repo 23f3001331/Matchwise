@@ -1,22 +1,16 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+import gradio as gr
+from matching import get_embedding_similarity, get_tfidf_similarity, get_skill_gap
 
-app = FastAPI()
+def match(resume_text, jd_text):
+    embedding_score = get_embedding_similarity(resume_text, jd_text)
+    tfidf_score = get_tfidf_similarity(resume_text, jd_text)
+    skills = get_skill_gap(resume_text, jd_text)
+    return embedding_score, tfidf_score, skills["matched_skills"], skills["missing_skills"]
 
-class MatchRequest(BaseModel):
-    resume_text: str
-    jd_text: str
+demo = gr.Interface(
+    fn=match,
+    inputs=[gr.Textbox(label="Resume Text"), gr.Textbox(label="JD Text")],
+    outputs=[gr.Number(label="Embedding Score"), gr.Number(label="TF-IDF Score"), gr.JSON(label="Matched Skills"), gr.JSON(label="Missing Skills")]
+)
 
-@app.get("/")
-def health():
-    return {"status": "MatchWise inference API running"}
-
-@app.post("/predict-category")
-def predict_category(resume_text: str):
-    # TODO: load model, run prediction
-    return {"category": "placeholder"}
-
-@app.post("/match")
-def match(req: MatchRequest):
-    # TODO: TF-IDF + embedding similarity
-    return {"tfidf_score": 0.0, "embedding_score": 0.0}
+demo.launch()

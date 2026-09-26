@@ -2,9 +2,11 @@ from flask import Flask
 from models import db
 from auth import auth_bp
 from routes import main_bp
+from flask_cors import CORS
 
 def create_app():
     app = Flask(__name__)
+    CORS(app)
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///matchwise.db'
     app.config['SECRET_KEY'] = 'dev-secret-change-later'
 

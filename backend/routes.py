@@ -46,3 +46,12 @@ def match():
     db.session.commit()
 
     return jsonify(result), 200
+
+@main_bp.route('/match-direct', methods=['POST'])
+def match_direct():
+    data = request.get_json()
+    response = requests.post(f"{HF_SPACE_URL}/match", json={
+        "resume_text": data['resume_text'],
+        "jd_text": data['jd_text']
+    })
+    return jsonify(response.json()), 200
