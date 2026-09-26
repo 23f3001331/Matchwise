@@ -52,3 +52,11 @@ RAG pipeline complete: retrieval + LLM generation working, validated with/withou
 - By contrast, XGBoost+SMOTE handled these same scarce categories much more gracefully (AUTOMOBILE F1=0.40, BPO F1=0.50) — SMOTE's synthetic oversampling gave it enough signal where DistilBERT, with no such mechanism and ~66M parameters needing more data, essentially gave up on those classes
 - PRINCIPLE: deep learning's advantage is conditional on data volume — not universally "better," better specifically when there's enough data to justify its larger capacity
 - FUTURE README TALKING POINT: potential hybrid design — DistilBERT for well-represented categories, fall back to SMOTE-augmented classical model for severely underrepresented ones
+## Days 8 (Sept 22-26) — Flask backend, inference functions, skill vocabulary expansion
+- Built Flask app skeleton (backend/app.py) with SQLAlchemy database schema: User, Resume, JobDescription, MatchResult models, supporting multi-resume/multi-JD history and ranking features
+- Built matching.py with three core inference functions: get_embedding_similarity, get_tfidf_similarity, get_skill_gap — all tested standalone before wiring into the API
+- Learned and applied the train-once/apply-many pattern at inference time: loaded saved, pre-fitted TF-IDF vectorizer via .transform() rather than refitting on new user input — same principle applies across TF-IDF, embeddings, and classifier models
+- Expanded skill vocabulary from ~30 hand-picked terms to a validated ~110 terms, sourced from O*NET (Software Skills, Essential Skills, Knowledge files) combined with per-category TF-IDF extraction from own job postings data — filtered from 8,795 total candidates down via real-frequency validation
+- Found and fixed a substring-matching bug in get_skill_gap (single-letter terms like "r" were matching inside any word) — fixed using regex word-boundary matching
+- Found that automated frequency validation still let some noise through (company names, stray fragments) — required a manual review pass to catch what statistics alone missed
+- Started FastAPI application (hf-space/app.py) with basic routing structure, to be deployed to Hugging Face Spaces as the dedicated inference layer, separate from the Flask application
