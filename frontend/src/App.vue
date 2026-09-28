@@ -23,11 +23,13 @@
       <p><strong>Matched Skills:</strong> {{ result.matched_skills.join(', ') || 'None' }}</p>
       <p><strong>Missing Skills:</strong> {{ result.missing_skills.join(', ') || 'None' }}</p>
     </div>
+    <historypanel />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import Historypanel from './historypanel.vue'
 
 const resumeText = ref('')
 const jdText = ref('')
@@ -40,7 +42,7 @@ async function runMatch() {
     const response = await fetch('http://127.0.0.1:5000/match-direct', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resume_text: resumeText.value, jd_text: jdText.value })
+      body: JSON.stringify({user_id: 1,resume_text: resumeText.value, jd_text: jdText.value })
     })
     result.value = await response.json()
   } catch (err) {
