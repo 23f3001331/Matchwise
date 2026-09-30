@@ -69,3 +69,8 @@ RAG pipeline complete: retrieval + LLM generation working, validated with/withou
 - Fixed a real duplicate-function bug: old requests-based match_direct() silently overrode the new gradio_client version in routes.py — Python uses last-defined function when names collide
 - End-to-end chain now fully working: Vue -> Flask -> deployed HF Space (TF-IDF + embeddings + skill-gap) -> back to Vue
 - Key lesson: real-world deployment involves navigating platform changes and infrastructure quirks that don't show up in tutorials — genuine, valuable debugging experience
+## Day 10 — Dashboard polish + history
+- Built HistoryPanel.vue component, fetches and displays past matches from /history/<user_id>
+- Used defineExpose to let parent component (App.vue) trigger history refresh after a new match completes
+- Redesigned full UI: card-based layout, color-coded skill tags (green=matched, red=missing), score boxes
+- Fixed real bugs: stray text pasted into template, template syntax accidentally placed inside script block, component name/file casing mismatch
