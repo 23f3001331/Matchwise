@@ -30,6 +30,6 @@ class MatchResult(db.Model):
     jd_id = db.Column(db.Integer, db.ForeignKey('job_description.id'), nullable=False)
     tfidf_score = db.Column(db.Float)
     embedding_score = db.Column(db.Float)
-    matched_skills = db.Column(db.Text)  # store as comma-separated or JSON string
+    matched_skills = db.Column(db.Text) 
     missing_skills = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

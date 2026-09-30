@@ -62,5 +62,49 @@ def match():
 @main_bp.route('/match-direct', methods=['POST'])
 def match_direct():
     data = request.get_json()
-    result = run_match(data['resume_text'], data['jd_text'])
+    user_id = data['user_id']
+    resume_text = data['resume_text']
+    jd_text = data['jd_text']
+
+    result = run_match(resume_text, jd_text)
+
+    matched = result.get('matched_skills') or []
+    missing = result.get('missing_skills') or []
+
+    resume = Resume(user_id=user_id, text=resume_text, version_label='direct')
+    jd = JobDescription(user_id=user_id, title='', text=jd_text)
+    db.session.add_all([resume, jd])
+    db.session.flush()   # assigns resume.id and jd.id without committing yet
+
+    match_result = MatchResult(
+        resume_id=resume.id,
+        jd_id=jd.id,
+        tfidf_score=result.get('tfidf_score'),
+        embedding_score=result.get('embedding_score'),
+        matched_skills=','.join(matched) if isinstance(matched, list) else str(matched),
+        missing_skills=','.join(missing) if isinstance(missing, list) else str(missing)
+    )
+    db.session.add(match_result)
+    db.session.commit()
+
     return jsonify(result), 200
+
+@main_bp.route('/history/<int:user_id>', methods=['GET'])
+def get_history(user_id):
+    resumes = Resume.query.filter_by(user_id=user_id).all()
+    resume_ids = [r.id for r in resumes]
+    matches = MatchResult.query.filter(MatchResult.resume_id.in_(resume_ids)).order_by(MatchResult.created_at.desc()).all()
+
+    results = []
+    for m in matches:
+        results.append({
+            "id": m.id,
+            "resume_id": m.resume_id,
+            "jd_id": m.jd_id,
+            "tfidf_score": m.tfidf_score,
+            "embedding_score": m.embedding_score,
+            "matched_skills": m.matched_skills.split(',') if m.matched_skills else [],
+            "missing_skills": m.missing_skills.split(',') if m.missing_skills else [],
+            "created_at": m.created_at.isoformat()
+        })
+    return jsonify(results), 200
