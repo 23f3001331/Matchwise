@@ -74,3 +74,10 @@ RAG pipeline complete: retrieval + LLM generation working, validated with/withou
 - Used defineExpose to let parent component (App.vue) trigger history refresh after a new match completes
 - Redesigned full UI: card-based layout, color-coded skill tags (green=matched, red=missing), score boxes
 - Fixed real bugs: stray text pasted into template, template syntax accidentally placed inside script block, component name/file casing mismatch
+## Day 11 — Migration to a single FastAPI service + LangChain RAG
+- Audit of the repo: Vue frontend hard-coded `user_id: 1` and `127.0.0.1:5000` (no real login); Flask trusted `user_id` from the request body, so any caller could read any user's history; `ml/data` and `*.pkl` were git-ignored, so a fresh clone could not run; `hf-space/requirements.txt` had `scikit-learn=1.9.1` (single `=`, invalid pip syntax).
+- Replaced Flask + Gradio Space with one FastAPI app: Pydantic v2 models, SQLAlchemy 2.0, JWT (PyJWT) + Argon2id, user id taken from the token, other users' data returns 404.
+- RAG is now real retrieval: job-posting embeddings (bge-small, from Day 5) stored in Chroma and queried through a LangChain LCEL chain (retriever -> prompt -> LLM -> parser). Retrieval targets postings similar to the resume, so the coach can talk about roles beyond the single pasted JD.
+- Kept scoring and skill-gap as plain Python: LangChain adds no value there, only to the retrieval and generation step.
+- Tests inject fakes for the embedder, vector store and LLM, so 73 tests run in ~10 s with no model download; verified the real Vue `api.js` against the real server over HTTP (login, expiry handling, CORS preflight).
+- Lesson: a project is only done when a stranger can clone it and run it: committed small trained artifacts and a demo data sample, and documented how to regenerate them.

@@ -18,3 +18,9 @@ instance/
 .DS_Store
 .ipynb_checkpoints/
 *.pkl
+# Small trained artifacts are committed so the API runs after a fresh clone
+!ml/*.pkl
+chroma_data/
+frontend/dist/
+.pytest_cache/
+.ruff_cache/
