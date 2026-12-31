@@ -1,11 +1,11 @@
 <template>
-  <div class="auth-wrap">
+  <div class="landing">
     <section class="hero">
       <h1>Know where your resume stands, before you apply.</h1>
-      <p>Get a match score for any job, see exactly which skills are missing, and ask an AI coach what to improve, grounded in real job postings.</p>
-    </section>
+      <p>Get a match score for any job, see which skills are missing, and ask an AI coach what to improve.</p>
 
-    <section class="card auth-card" aria-labelledby="auth-title">
+      <div class="card auth-card">
+      <template v-if="!clientId">
       <div class="tabs" role="tablist" style="margin-bottom: 14px">
         <button class="tab" :class="{ active: mode === 'login' }" role="tab" :aria-selected="mode === 'login'" type="button" @click="setMode('login')">Log in</button>
         <button class="tab" :class="{ active: mode === 'register' }" role="tab" :aria-selected="mode === 'register'" type="button" @click="setMode('register')">Sign up</button>
@@ -27,15 +27,26 @@
           {{ busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account' }}
         </button>
       </form>
-      <div v-if="clientId" ref="googleButton" style="margin-top: 14px; display: flex; justify-content: center"></div>
-      <p class="sub" style="margin-top: 14px">No API keys or setup needed. Just sign in and start.</p>
+      </template>
+        <template v-else>
+          <h2>Start for free</h2>
+          <div ref="googleButton" class="google"></div>
+          <div v-if="error" class="alert error" role="alert">{{ error }}</div>
+        </template>
+        <p class="sub">
+          No API keys or setup needed. <a href="/privacy.html">Privacy</a>
+        </p>
+      </div>
     </section>
+
+    <DemoWindow />
   </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
 import { googleLogin, login, register } from './api.js'
+import DemoWindow from './DemoWindow.vue'
 
 const emit = defineEmits(['authed'])
 const mode = ref('login')
@@ -63,7 +74,11 @@ onMounted(() => {
   script.src = 'https://accounts.google.com/gsi/client'
   script.onload = () => {
     window.google.accounts.id.initialize({ client_id: clientId, callback: onGoogle })
-    window.google.accounts.id.renderButton(googleButton.value, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(googleButton.value.offsetWidth, 400) })
+    const box = googleButton.value
+    window.google.accounts.id.renderButton(box, {
+      theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with',
+      width: Math.min(box.offsetWidth, 400),
+    })
   }
   document.head.appendChild(script)
 })
@@ -89,7 +104,9 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-wrap { display: grid; gap: 24px; max-width: 520px; margin: 24px auto 0; }
-.auth-card { padding: 22px; }
+.landing { display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: center; margin-top: 24px; }
+.auth-card { padding: 22px; margin-top: 24px; max-width: 440px; }
+.google { display: flex; justify-content: center; min-height: 44px; margin: 14px 0; color-scheme: light; }
+.sub { margin-top: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

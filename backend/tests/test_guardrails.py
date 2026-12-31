@@ -15,11 +15,11 @@ def test_pdf_uploads_are_limited_per_day(client):
     assert codes == [415] * 10 + [429]
 
 
-def test_google_login_creates_an_account_but_never_takes_over_a_password_one(client, monkeypatch):
+def test_google_is_the_only_way_in_once_configured(client, monkeypatch):
+    body = {"email": "p@x.com", "password": "password123"}
+    assert client.post("/auth/register", json=body).status_code == 201  # an older password account
     client.app.state.settings.google_client_id = "id"
     monkeypatch.setattr(auth.google, "verified_email", lambda credential, client_id: credential)
-    assert client.post("/auth/google", json={"credential": "g@x.com"}).status_code == 200
-    body = {"email": "g@x.com", "password": "password123"}
-    assert client.post("/auth/login", json=body).status_code == 401
-    client.post("/auth/register", json={"email": "p@x.com", "password": "password123"})
-    assert client.post("/auth/google", json={"credential": "p@x.com"}).status_code == 409
+    assert client.post("/auth/register", json=body).status_code == 403
+    assert client.post("/auth/login", json=body).status_code == 403
+    assert client.post("/auth/google", json={"credential": "p@x.com"}).status_code == 200

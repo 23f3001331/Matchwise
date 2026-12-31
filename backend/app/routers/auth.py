@@ -14,8 +14,15 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 GOOGLE_ONLY = "google"  # no password: this account signs in with Google
 
 
+def _require_password_auth(request: Request) -> None:
+    # Sign-up never verified emails, so once Google sign-in is configured it is the only way in.
+    if request.app.state.settings.google_client_id:
+        raise HTTPException(403, "Please sign in with Google.")
+
+
 @router.post("/register", response_model=UserOut, status_code=201)
-def register(body: RegisterRequest, db: DB):
+def register(body: RegisterRequest, request: Request, db: DB):
+    _require_password_auth(request)
     email = body.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "Email already registered")
@@ -31,6 +38,7 @@ def register(body: RegisterRequest, db: DB):
 
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, request: Request, db: DB):
+    _require_password_auth(request)
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     stored = user.password_hash if user and user.password_hash != GOOGLE_ONLY else None
     if not verify_password(body.password, stored):
@@ -57,8 +65,10 @@ def google_login(body: GoogleLogin, request: Request, db: DB):
         user = User(email=email, password_hash=GOOGLE_ONLY)
         db.add(user)
         db.commit()
-    elif user.password_hash != GOOGLE_ONLY:  # sign-up never verified that email, so do not merge
-        raise HTTPException(409, "This email already has a password account. Log in with your password.")
+    elif user.password_hash != GOOGLE_ONLY:
+        # Google proved who owns this email. Remove any old password so nobody else can use it.
+        user.password_hash = GOOGLE_ONLY
+        db.commit()
     return TokenResponse(access_token=create_access_token(user.id, s.jwt_secret, s.jwt_expire_minutes))
 
 
