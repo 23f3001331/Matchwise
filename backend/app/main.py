@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 from app.db import Base, make_engine, make_session_factory
-from app.routers import analyses, ask, auth, health, inference, llm, resumes
+from app.routers import analyses, ask, auth, extract, health, inference, llm, resumes
 from app.security import require_caller
 from app.services.container import Services, build_services
 from app.services.crypto import Vault
@@ -78,5 +78,6 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     app.include_router(analyses.router)
     app.include_router(llm.router)
     app.include_router(inference.router, dependencies=caller)
+    app.include_router(extract.router, dependencies=caller)
     app.include_router(ask.router, dependencies=caller)
     return app

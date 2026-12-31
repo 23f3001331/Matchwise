@@ -76,3 +76,16 @@ export const getLlmSettings = () => request('/me/llm')
 export const saveLlmSettings = (body) => request('/me/llm', { method: 'PUT', body })
 export const deleteLlmSettings = () => request('/me/llm', { method: 'DELETE' })
 export const testLlmSettings = () => request('/me/llm/test', { method: 'POST' })
+
+export async function extractPdf(file) {
+  const body = new FormData()
+  body.append('file', file)
+  let res
+  try {
+    res = await fetch(`${BASE}/extract-text`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server.')
+  }
+  if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
+  return res.json()
+}

@@ -2,12 +2,13 @@
   <div class="stack-lg">
     <section class="hero">
       <h1>How well does your resume fit this job?</h1>
-      <p>Paste both, get a match score, see the skills you are missing, then ask the AI coach what to improve.</p>
+      <p>Upload a PDF or paste both, get a match score, see the skills you are missing, then ask the AI coach what to improve.</p>
     </section>
 
     <div class="grid-2">
       <section class="card">
         <div class="card-head"><h2>1. Your resume</h2></div>
+        <PdfButton @text="resumeText = $event" />
         <label class="field">
           <span class="sr-only">Resume text</span>
           <textarea v-model="resumeText" class="textarea" placeholder="Paste your resume text here…"></textarea>
@@ -17,6 +18,7 @@
 
       <section class="card">
         <div class="card-head"><h2>2. The job</h2></div>
+        <PdfButton @text="jdText = $event" />
         <div class="stack">
           <input v-model.trim="jdTitle" class="input" maxlength="200" aria-label="Job title (optional)"
                  placeholder="Job title (optional), e.g. Data Analyst at Acme" />
@@ -89,6 +91,7 @@ import { computed, ref } from 'vue'
 import { createAnalysis, createResume } from './api.js'
 import AskPanel from './AskPanel.vue'
 import { EXAMPLE_JOB, EXAMPLE_RESUME } from './examples.js'
+import PdfButton from './PdfButton.vue'
 import ScoreRing from './ScoreRing.vue'
 
 defineProps({ canUseOwnKey: { type: Boolean, default: false } })

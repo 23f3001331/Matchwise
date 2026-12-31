@@ -15,6 +15,8 @@ dependencies = [
   "langchain-openai>=1.0",
   "psycopg[binary]>=3.2",
   "numpy",
+  "pypdf>=6",
+  "python-multipart",
   "joblib",
   # these two must match the versions that created the .pkl files
   "scikit-learn==1.9.1",
