@@ -27,7 +27,7 @@
           {{ busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account' }}
         </button>
       </form>
-      <div v-if="clientId" ref="googleButton" style="margin-top: 14px"></div>
+      <div v-if="clientId" ref="googleButton" style="margin-top: 14px; display: flex; justify-content: center"></div>
       <p class="sub" style="margin-top: 14px">No API keys or setup needed. Just sign in and start.</p>
     </section>
   </div>
@@ -63,7 +63,7 @@ onMounted(() => {
   script.src = 'https://accounts.google.com/gsi/client'
   script.onload = () => {
     window.google.accounts.id.initialize({ client_id: clientId, callback: onGoogle })
-    window.google.accounts.id.renderButton(googleButton.value, { theme: 'outline', size: 'large' })
+    window.google.accounts.id.renderButton(googleButton.value, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(googleButton.value.offsetWidth, 400) })
   }
   document.head.appendChild(script)
 })
