@@ -4,25 +4,28 @@ services:
     environment:
       API_KEYS: ${API_KEY:?set API_KEY in .env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      HF_TOKEN: ${HF_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://router.huggingface.co/v1}
+      LLM_MODEL: ${LLM_MODEL:-meta-llama/Llama-3.1-8B-Instruct}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      ASK_DAILY_LIMIT_PER_USER: ${ASK_DAILY_LIMIT_PER_USER:-20}
+      ASK_DAILY_LIMIT_TOTAL: ${ASK_DAILY_LIMIT_TOTAL:-500}
+      SECRETS_KEY: ${SECRETS_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
       DATABASE_URL: sqlite:////data/db/matchwise.db
-      ML_DIR: /data/ml
-      CHROMA_HOST: chroma
-      CHROMA_PORT: "8000"
     volumes:
-      - ./ml:/data/ml:ro                  # skills_vocab.json, *.pkl, data/*.csv|npy from your notebooks
       - db_data:/data/db
     ports: ["8000:8000"]
-    depends_on:
-      chroma:
-        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
       interval: 15s
       timeout: 5s
       retries: 10
-      start_period: 180s                  # model load + waiting for Chroma + first-run ingestion
+      start_period: 20s
 
   web:                                    # Vue frontend served by nginx
     build:
@@ -33,15 +36,5 @@ services:
     depends_on:
       - api
 
-  chroma:                                 # vector database (job-posting embeddings)
-    image: chromadb/chroma:${CHROMA_VERSION:-1.5.9}   # keep in step with chromadb== in pyproject.toml
-    environment:
-      IS_PERSISTENT: "TRUE"
-      ANONYMIZED_TELEMETRY: "FALSE"
-    volumes:
-      - chroma_data:/data
-    # no published port: only `api` can reach it, on the compose network
-
 volumes:
   db_data:
-  chroma_data:

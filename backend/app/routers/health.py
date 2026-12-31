@@ -3,9 +3,13 @@ from fastapi import APIRouter
 from app.deps import Svc
 from app.schemas import HealthResponse
 
-router = APIRouter(tags=["ops"])
+router = APIRouter(tags=["health"])
 
 
-@router.get("/health", response_model=HealthResponse)  # public: used by Docker healthcheck
+@router.get("/health", response_model=HealthResponse)
 def health(svc: Svc):
-    return HealthResponse(status="ok", indexed_jobs=svc.store.count(), llm_configured=svc.llm is not None)
+    return HealthResponse(
+        status="ok",
+        indexed_jobs=svc.store.count(),
+        llm_configured=svc.llm is not None,
+    )

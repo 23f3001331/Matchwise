@@ -1,7 +1,10 @@
-import chromadb
+import numpy as np
+import pytest
 
+from app.db import make_engine
+from app.services.embedding import GeminiEmbedder
 from app.services.skills import SkillExtractor
-from app.services.store import ChromaJobStore
+from app.services.store import JobStore
 from tests.conftest import FakeEmbedder
 
 
@@ -20,13 +23,26 @@ def test_empty_vocab_is_safe():
     assert SkillExtractor([]).extract("anything") == []
 
 
-def test_store_query_orders_by_similarity_and_handles_empty():
+def test_store_returns_closest_first_and_handles_empty(tmp_path):
     emb = FakeEmbedder()
-    s = ChromaJobStore(chromadb.EphemeralClient(), "unit_test_jobs")
-    assert s.query(emb.encode(["x"])[0], 3) == []
-    docs = ["python sql analytics", "nursing patient care"]
-    s.add_jobs(
-        ["a", "b"], emb.encode(docs), docs, [{"title": "A", "category": "X"}, {"title": "B", "category": "Y"}]
-    )
-    hits = s.query(emb.encode(["python sql"])[0], k=5)  # k > count must not crash
-    assert [h.id for h in hits] == ["a", "b"] and hits[0].similarity > hits[1].similarity
+    assert JobStore.load(tmp_path, emb).similarity_search_with_score("x", 3) == []
+    jobs = [{"title": t, "category": "X", "text": t} for t in ("nursing patient care", "python sql")]
+    store = JobStore(jobs, emb.encode([j["text"] for j in jobs]), emb)
+    hits = store.similarity_search_with_score("python sql", k=5)
+    assert [d.id for d, _ in hits] == ["1", "0"] and hits[0][1] < hits[1][1]
+
+
+def test_store_rejects_misaligned_vectors():
+    with pytest.raises(ValueError, match="rebuild"):
+        JobStore([], np.zeros((1, 2)), FakeEmbedder())
+
+
+def test_neon_url_uses_the_psycopg_driver():
+    assert make_engine("postgresql://u:p@host/db").url.drivername == "postgresql+psycopg"
+
+
+def test_matching_without_a_key_is_a_clear_503(client, services):
+    services.embedder = GeminiEmbedder(None, "m", 8)
+    body = {"resume_text": "python " * 20, "jd_text": "sql " * 20}
+    r = client.post("/match", json=body)
+    assert r.status_code == 503 and "GEMINI_API_KEY" in r.json()["detail"]

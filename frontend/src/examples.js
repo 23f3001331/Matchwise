@@ -1,0 +1,4 @@
+// One-click demo content so first-time visitors can see results immediately.
+export const EXAMPLE_RESUME = `Data analyst with 4 years of experience turning messy sales data into decisions. Built Tableau and Excel dashboards used weekly by regional sales teams, wrote SQL and Python (pandas) scripts to clean and join data from CRM and finance systems, and ran A/B test analyses with basic statistics. Presented findings to non-technical stakeholders and mentored two junior analysts. Education: B.Sc. in Statistics.`
+
+export const EXAMPLE_JOB = `We are hiring a Data Analyst to join our growth team. You will build dashboards, write SQL and Python to analyse customer behaviour, and work with product managers. Experience with AWS, Docker and data pipelines is a plus. Strong communication, teamwork and project management skills are essential.`

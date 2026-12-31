@@ -7,36 +7,43 @@
 ## What it does
 | Feature | How it works |
 |---|---|
-| **Match score** | Two signals side by side: sentence-embedding cosine (`BAAI/bge-small-en-v1.5`) and TF-IDF cosine |
+| **Match score** | Two signals side by side: Gemini embedding cosine (`gemini-embedding-001`) and TF-IDF cosine |
 | **Skill gap** | Whole-word matching against a curated ~110-term vocabulary built from O\*NET + frequency analysis of real postings |
 | **Role prediction** | TF-IDF → XGBoost + SMOTE classifier over 24 resume categories |
-| **AI coach (RAG)** | LangChain chain: retrieve similar postings from Chroma → prompt → Llama-3.1-8B (Hugging Face Inference Providers) → answer with sources |
+| **AI coach (RAG)** | LangChain chain: retrieve similar postings (in-memory vector search) → prompt → Gemini (OpenRouter optional backup) → answer with sources |
 | **Accounts & history** | JWT login (Argon2id), per-user resumes and analysis history |
 
 ## Architecture
 ```
-Vue 3 (Vite) ──HTTP/JSON──►  FastAPI  ──►  Chroma   (vector DB: job-posting embeddings)
-   :5173 / :8080              :8000   ──►  SQLite   (users, resumes, history)
-                                      ──►  LangChain ─► Hugging Face LLM  (only for /ask)
+Vue 3 (Vercel) ──HTTP/JSON──►  FastAPI (Vercel)  ──►  Neon Postgres  (users, resumes, history)
+                                                 ──►  Gemini API     (embeddings + coach)
+                                                 ──►  backend/model  (classifier, skills, job vectors)
 ```
-Three containers in `docker-compose.yml`: `web` (nginx + built Vue app), `api` (FastAPI), `chroma`.
 
-## Quick start
+## Run locally
 ```bash
-cp .env.example .env     # set API_KEY, JWT_SECRET (>=32 chars), HF_TOKEN
-docker compose up --build
-# app: http://localhost:8080      API docs: http://localhost:8000/docs
+cd backend && uv pip install -r pyproject.toml --extra dev
+cp .env.example .env               # set API_KEYS, JWT_SECRET, GEMINI_API_KEY
+python -m scripts.build_model      # once: builds backend/model/ from ../ml
+uvicorn app.main:create_app --factory --reload
+cd ../frontend && npm install && npm run dev
 ```
-The API loads trained artifacts from `ml/` (`*.pkl`, `skills_vocab.json`) and fills Chroma on first start from
-`ml/data/` (full data, git-ignored) or, if absent, from the small committed demo set in `ml/sample/`.
-Generate that sample from your own full data with `cd backend && python -m scripts.make_sample`.
+Resume and job text is sent to the Gemini API for matching and coaching.
 
-**Without Docker**
-```bash
-cd backend && uv venv && uv pip install -r pyproject.toml --extra ml --extra dev
-cp .env.example .env && uvicorn app.main:create_app --factory --reload
-cd frontend && cp .env.example .env && npm install && npm run dev
-```
+## How users get AI: no keys to paste
+Users just sign up and log in. The AI coach is answered by **one server-side key** that you set in `.env`
+(`GEMINI_API_KEY`); it never reaches the browser.
+
+| Protection | Setting | Default |
+|---|---|---|
+| Coach questions per user per day (UTC) | `ASK_DAILY_LIMIT_PER_USER` | 20 |
+| Coach questions for everyone per day | `ASK_DAILY_LIMIT_TOTAL` | 500 |
+| Users may fall back to the server key | `SERVER_LLM_FALLBACK` | true |
+
+Failed answers do not use up a user's quota; the header shows "N of 20 coach questions left today".
+**Optional:** set `SECRETS_KEY` and a *Settings* tab appears where a user can save their own Groq, Hugging Face or
+OpenRouter key (stored encrypted, never returned) to lift the limit. Custom URLs are off unless
+`ALLOW_CUSTOM_LLM_URL=true`, because a user-supplied URL would let people make your server call arbitrary addresses.
 
 ## API (see `/docs` for the interactive version)
 | Endpoint | Auth | |
@@ -49,18 +56,19 @@ cd frontend && cp .env.example .env && npm install && npm run dev
 
 ## Results (from the notebooks)
 - **Data:** 2,484 resumes (24 categories, imbalanced 22–120 per class) · ~10,871 job postings (≤600 per category).
-- **Matching:** embeddings give higher, more confident scores than TF-IDF (≈0.73–0.75 vs 0.26–0.28 on a test resume) but show some semantic drift toward generic "professional" vocabulary; TF-IDF is more conservative and category-consistent. Both are shown.
+- **Matching:** the app shows both embedding and TF-IDF scores. The notebooks compared them using `bge-small`; the deployed app uses Gemini embeddings.
 - **Classification:** XGBoost baseline 74.6% → **77.9%** with SMOTE (macro-F1 0.70 → 0.75). A fine-tuned DistilBERT reached 82.9% overall but scored F1 = 0.00 on the two scarcest classes (AUTOMOBILE, BPO), where SMOTE-XGBoost still managed 0.40–0.50, so the classical model is the one deployed.
 
 ## Engineering notes
-- **Tests:** 73 pytest tests (auth, ownership isolation, bad inputs, RAG failure modes, ingestion). The ML stack is injected, so tests run in ~10 s with no model download. CI runs `ruff` + `pytest` on every push.
+- **Tests:** pytest covers auth, ownership isolation, bad inputs and RAG failures, with fake models so no API calls are made.
 - **Security:** fail-closed config (no keys → refuses to start), constant-time key comparison, Argon2id, other users' data returns 404, prompt-injection fencing in the RAG prompt, no secrets in git (history scanned).
-- **Why FastAPI over the earlier Flask + Gradio Space:** one deployable service, typed request/response models, automatic OpenAPI docs, and free tiers of Hugging Face Spaces changed under the project (Docker SDK paid, ZeroGPU only), so the inference now ships in the project's own container.
+- **No local embedding model:** embeddings come from an API and vectors are searched in memory, which keeps the app small enough for serverless hosting.
 
 ## Known limitations
+- Open sign-up: anyone can create accounts, so the daily caps are what protect the shared AI key. For a public launch add email verification or a CAPTCHA.
 - Skill vocabulary is ~110 terms; it misses skills outside it and needed manual cleaning of noisy terms.
-- Texts are truncated at the embedding model's 512-token window.
-- SQLite + `create_all` (no migrations); no rate limiting or refresh tokens yet.
+- Long texts are cut to 6,000 characters before embedding.
+- `create_all` without migrations; no rate limit on matching or refresh tokens yet.
 - The AI coach's quality depends on the hosted LLM; answers are grounded in provided text but not formally evaluated.
 
 See `ROADMAP.md` for what's next.

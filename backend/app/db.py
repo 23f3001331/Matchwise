@@ -1,10 +1,11 @@
+import re
 from collections.abc import Iterator
 
 from fastapi import Request
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 
 class Base(DeclarativeBase):
@@ -17,7 +18,10 @@ def make_engine(url: str) -> Engine:
         if url in ("sqlite://", "sqlite:///:memory:"):
             kwargs["poolclass"] = StaticPool  # one shared in-memory DB (tests)
         return create_engine(url, **kwargs)
-    return create_engine(url, pool_pre_ping=True)
+    # Neon gives "postgresql://..."; tell SQLAlchemy to use the psycopg 3 driver.
+    url = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
+    # No local pool: serverless instances come and go, and Neon's pooled URL does the pooling.
+    return create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
 
 
 def get_db(request: Request) -> Iterator[Session]:

@@ -68,3 +68,11 @@ export function ask({ question, resumeText, jdText, topK = 5 }) {
   if (jdText) body.jd_text = jdText
   return request('/ask', { method: 'POST', body })
 }
+
+// ---- usage + optional "use my own AI key" ----
+export const getUsage = () => request('/me/usage')
+export const getProviders = () => request('/llm/providers')
+export const getLlmSettings = () => request('/me/llm')
+export const saveLlmSettings = (body) => request('/me/llm', { method: 'PUT', body })
+export const deleteLlmSettings = () => request('/me/llm', { method: 'DELETE' })
+export const testLlmSettings = () => request('/me/llm/test', { method: 'POST' })

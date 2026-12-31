@@ -1,0 +1,5 @@
+.env
+tests
+chroma_data
+*.db
+.venv

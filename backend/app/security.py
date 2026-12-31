@@ -66,6 +66,17 @@ def require_user(request: Request, creds: Bearer, db: Annotated[Session, Depends
     return user
 
 
+def optional_user(request: Request, creds: Bearer, db: Annotated[Session, Depends(get_db)]) -> User | None:
+    """The logged-in user if a valid token was sent, else None (never raises)."""
+    if creds is None:
+        return None
+    try:
+        user_id = _user_id_from_token(creds.credentials, request.app.state.settings.jwt_secret)
+    except HTTPException:
+        return None
+    return db.get(User, user_id)
+
+
 def require_caller(request: Request, api_key: ApiKey, creds: Bearer) -> None:
     """Stateless inference endpoints: a valid API key OR a valid user token."""
     settings = request.app.state.settings

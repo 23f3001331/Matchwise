@@ -1,7 +1,5 @@
 import hashlib
-import uuid
 
-import chromadb
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -11,9 +9,8 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from app.config import Settings
 from app.main import create_app
 from app.services.container import Services
-from app.services.rag import LCEmbeddings
 from app.services.skills import SkillExtractor
-from app.services.store import ChromaJobStore
+from app.services.store import JobStore
 
 API_KEY = "test-key"
 JWT_SECRET = "s" * 40
@@ -43,7 +40,7 @@ class FakeLLM:
 
     def __call__(self, prompt_value):
         if self.fail:
-            raise RuntimeError("provider down")
+            raise self.fail if isinstance(self.fail, Exception) else RuntimeError("provider down")
         self.calls.append(prompt_value.to_messages())  # [SystemMessage, HumanMessage]
         return AIMessage(content="Add AWS and Docker.")
 
@@ -56,22 +53,15 @@ class FakeClassifier:
 @pytest.fixture
 def store():
     emb = FakeEmbedder()
-    s = ChromaJobStore(chromadb.EphemeralClient(), collection=f"jobs_{uuid.uuid4().hex}")
-    docs = [
-        "python sql data analyst dashboards reporting",
-        "registered nurse patient care hospital",
-        "java backend engineer spring microservices",
+    jobs = [
+        {"title": t, "category": c, "text": d}
+        for t, c, d in [
+            ("Data Analyst", "DATA", "python sql data analyst dashboards reporting"),
+            ("Nurse", "HEALTH", "registered nurse patient care hospital"),
+            ("Java Dev", "IT", "java backend engineer spring microservices"),
+        ]
     ]
-    s.add_jobs(
-        ids=["0", "1", "2"],
-        embeddings=emb.encode(docs),
-        documents=docs,
-        metadatas=[
-            {"title": t, "category": c}
-            for t, c in [("Data Analyst", "DATA"), ("Nurse", "HEALTH"), ("Java Dev", "IT")]
-        ],
-    )
-    yield s
+    return JobStore(jobs, emb.encode([j["text"] for j in jobs]), emb)
 
 
 @pytest.fixture
@@ -91,16 +81,18 @@ def services(store):
             "project management",
         ]
     )
-    vs = store.as_vectorstore(LCEmbeddings(FakeEmbedder()))
     return Services(
-        FakeEmbedder(), tfidf, skills, store, llm=FakeLLM(), classifier=FakeClassifier(), vectorstore=vs
+        FakeEmbedder(), tfidf, skills, store, llm=FakeLLM(), classifier=FakeClassifier(), vectorstore=store
     )
 
 
 @pytest.fixture
 def client(services):
     app = create_app(
-        Settings(api_keys=f"{API_KEY},old-key", jwt_secret=JWT_SECRET, database_url="sqlite://"), services
+        Settings(
+            _env_file=None, api_keys=f"{API_KEY},old-key", jwt_secret=JWT_SECRET, database_url="sqlite://"
+        ),
+        services,
     )
     with TestClient(app) as c:
         c.headers.update({"X-API-Key": API_KEY})
@@ -117,6 +109,64 @@ def register_and_login(client, email="a@example.com", password="password123") ->
 @pytest.fixture
 def anon(services):
     """Client with NO default credentials (for JWT / auth tests)."""
-    app = create_app(Settings(api_keys=API_KEY, jwt_secret=JWT_SECRET, database_url="sqlite://"), services)
+    app = create_app(
+        Settings(_env_file=None, api_keys=API_KEY, jwt_secret=JWT_SECRET, database_url="sqlite://"), services
+    )
     with TestClient(app) as c:
         yield c
+
+
+ENV_VARS = (
+    "API_KEYS",
+    "JWT_SECRET",
+    "SECRETS_KEY",
+    "ALLOW_CUSTOM_LLM_URL",
+    "SERVER_LLM_FALLBACK",
+    "ASK_DAILY_LIMIT_PER_USER",
+    "ASK_DAILY_LIMIT_TOTAL",
+    "LLM_API_KEY",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_MODEL",
+    "HF_TOKEN",
+    "LLM_BASE_URL",
+    "LLM_MODEL",
+    "LLM_MAX_TOKENS",
+    "LLM_REASONING_EFFORT",
+    "DATABASE_URL",
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_from_real_environment(monkeypatch):
+    """Tests must behave the same on every machine, whatever keys the developer has in the shell or .env."""
+    for name in ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
+class FakeFactory:
+    """Stands in for make_chat_model: records how a user's own model was configured."""
+
+    def __init__(self):
+        self.calls, self.llm = [], FakeLLM()
+
+    def __call__(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.llm
+
+
+@pytest.fixture
+def make_client(services):
+    """make_client(**settings) -> a logged-out TestClient for an app with those settings."""
+    from contextlib import ExitStack
+
+    stack = ExitStack()
+
+    def _make(**overrides):
+        base = {"api_keys": API_KEY, "jwt_secret": JWT_SECRET, "database_url": "sqlite://"}
+        app = create_app(Settings(_env_file=None, **(base | overrides)), services)
+        return stack.enter_context(TestClient(app))
+
+    yield _make
+    stack.close()

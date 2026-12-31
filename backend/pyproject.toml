@@ -10,23 +10,22 @@ dependencies = [
   "sqlalchemy>=2.0.40",
   "pyjwt>=2.7",
   "pwdlib[argon2]>=0.2",
-  "chromadb==1.5.9",
+  "cryptography>=43",
   "langchain-core>=1.0",
-  "langchain-chroma>=1.0",
   "langchain-openai>=1.0",
+  "psycopg[binary]>=3.2",
   "numpy",
-  "pandas",
   "joblib",
-  # !! MUST match the versions in the venv you trained the .pkl files with. In that venv run:
-  # !!   pip freeze | findstr /i "scikit-learn xgboost"
-  # !! and pin them here (and xgboost under [ml]), e.g. "scikit-learn==1.5.2"
-  "scikit-learn==1.9.1",   # same version your Space pinned; keep equal to the training env
+  # these two must match the versions that created the .pkl files
+  "scikit-learn==1.9.1",
+  "xgboost-cpu==3.4.1",
 ]
 
 [project.optional-dependencies]
-# heavy runtime-only libs: installed in Docker, not needed for the test suite
-ml = ["sentence-transformers", "xgboost"]
-dev = ["pytest==9.2.0", "httpx==0.29.0", "ruff"]
+dev = ["pytest==9.2.0", "httpx==0.29.0", "ruff", "pandas"]
+
+[tool.vercel]
+entrypoint = "index:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,7 +1,7 @@
 """Pydantic request/response models: this is the API contract (and the OpenAPI docs)."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
@@ -58,6 +58,7 @@ class Source(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     sources: list[Source]
+    llm_source: str = Field(description='"own" = answered with the user\'s key, "server" = the server\'s key')
 
 
 class HealthResponse(BaseModel):
@@ -123,3 +124,62 @@ class AnalysisOut(BaseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     created_at: datetime
+
+
+# ---------- bring-your-own AI key ----------
+ModelName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[A-Za-z0-9._:/@+-]+$"),
+]
+ApiKeyText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=8, max_length=400, pattern=r"^\S+$")
+]
+
+
+class LLMSettingsIn(StrictModel):
+    provider: Literal["groq", "huggingface", "openrouter", "custom"]
+    model: ModelName
+    api_key: ApiKeyText | None = Field(
+        default=None, description="omit to keep the saved key and change other fields"
+    )
+    reasoning_effort: Literal["low", "medium", "high"] | None = None
+    base_url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = (
+        None  # custom only
+    )
+
+
+class LLMSettingsOut(BaseModel):
+    configured: bool
+    provider: str | None = None
+    model: str | None = None
+    reasoning_effort: str | None = None
+    base_url: str | None = None
+    key_hint: str | None = None
+    updated_at: datetime | None = None
+    byok_enabled: bool  # false when the server has no SECRETS_KEY
+    server_fallback: bool  # true when users without a key can use the server's key
+
+
+class ProviderOut(BaseModel):
+    id: str
+    label: str
+    default_model: str
+    default_effort: str | None
+    key_url: str
+
+
+class ProvidersOut(BaseModel):
+    providers: list[ProviderOut]
+    allow_custom: bool
+
+
+class LLMTestOut(BaseModel):
+    ok: bool
+    reply: str
+
+
+class UsageOut(BaseModel):
+    uses_own_key: bool
+    asks_used_today: int
+    asks_limit_today: int | None  # None = unlimited
+    resets_at: datetime

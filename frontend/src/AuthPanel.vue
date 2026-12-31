@@ -1,24 +1,35 @@
 <template>
-  <section class="card auth-card">
-    <h2>{{ mode === 'login' ? 'Log in' : 'Create your account' }}</h2>
-    <form @submit.prevent="submit">
-      <label>Email<input v-model.trim="email" type="email" autocomplete="email" required /></label>
-      <label>
-        Password
-        <input v-model="password" type="password" minlength="8" required
-               :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" />
-      </label>
-      <p v-if="mode === 'register'" class="hint">At least 8 characters.</p>
-      <p v-if="error" class="error">{{ error }}</p>
-      <button class="primary-btn" :disabled="busy">
-        {{ busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Sign up' }}
-      </button>
-    </form>
-    <p class="switch">
-      {{ mode === 'login' ? 'New here?' : 'Already have an account?' }}
-      <a href="#" @click.prevent="toggle">{{ mode === 'login' ? 'Create an account' : 'Log in' }}</a>
-    </p>
-  </section>
+  <div class="auth-wrap">
+    <section class="hero">
+      <h1>Know where your resume stands, before you apply.</h1>
+      <p>Get a match score for any job, see exactly which skills are missing, and ask an AI coach what to improve, grounded in real job postings.</p>
+    </section>
+
+    <section class="card auth-card" aria-labelledby="auth-title">
+      <div class="tabs" role="tablist" style="margin-bottom: 14px">
+        <button class="tab" :class="{ active: mode === 'login' }" role="tab" :aria-selected="mode === 'login'" type="button" @click="setMode('login')">Log in</button>
+        <button class="tab" :class="{ active: mode === 'register' }" role="tab" :aria-selected="mode === 'register'" type="button" @click="setMode('register')">Sign up</button>
+      </div>
+      <h2 id="auth-title" class="sr-only">{{ mode === 'login' ? 'Log in' : 'Create your account' }}</h2>
+
+      <form class="stack" @submit.prevent="submit">
+        <label class="field">Email
+          <input v-model.trim="email" class="input" type="email" autocomplete="email" required />
+        </label>
+        <label class="field">Password
+          <input v-model="password" class="input" type="password" minlength="8" required
+                 :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" />
+          <span v-if="mode === 'register'" class="help">At least 8 characters.</span>
+        </label>
+        <div v-if="error" class="alert error" role="alert">{{ error }}</div>
+        <button class="btn btn-primary btn-lg" :disabled="busy">
+          <span v-if="busy" class="spinner" aria-hidden="true"></span>
+          {{ busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account' }}
+        </button>
+      </form>
+      <p class="sub" style="margin-top: 14px">No API keys or setup needed. Just sign in and start.</p>
+    </section>
+  </div>
 </template>
 
 <script setup>
@@ -32,8 +43,8 @@ const password = ref('')
 const error = ref('')
 const busy = ref(false)
 
-function toggle() {
-  mode.value = mode.value === 'login' ? 'register' : 'login'
+function setMode(m) {
+  mode.value = m
   error.value = ''
 }
 
@@ -53,15 +64,7 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-card { max-width: 420px; margin: 0 auto 20px; }
-label { display: block; font-size: 0.85rem; color: #475569; margin-bottom: 12px; }
-input {
-  display: block; width: 100%; margin-top: 4px; padding: 10px 12px;
-  border: 1px solid #d1d5db; border-radius: 8px; font: inherit;
-}
-input:focus { outline: none; border-color: #2563eb; }
-.hint { color: #94a3b8; font-size: 0.8rem; margin: -4px 0 12px; }
-.error { color: #991b1b; background: #fee2e2; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; }
-.switch { text-align: center; font-size: 0.9rem; color: #64748b; margin: 0; }
-.switch a { color: #2563eb; font-weight: 600; }
+.auth-wrap { display: grid; gap: 24px; max-width: 520px; margin: 24px auto 0; }
+.auth-card { padding: 22px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

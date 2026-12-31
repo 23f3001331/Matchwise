@@ -43,6 +43,6 @@ def test_health_is_public(anon):
 
 def test_refuses_to_start_without_api_keys_or_with_weak_jwt_secret():
     with pytest.raises(RuntimeError, match="API_KEYS"):
-        create_app(Settings(api_keys=" , ", jwt_secret=JWT_SECRET), services=None)
+        create_app(Settings(_env_file=None, api_keys=" , ", jwt_secret=JWT_SECRET), services=None)
     with pytest.raises(RuntimeError, match="JWT_SECRET"):
-        create_app(Settings(api_keys="k", jwt_secret="short"), services=None)
+        create_app(Settings(_env_file=None, api_keys="k", jwt_secret="short"), services=None)
