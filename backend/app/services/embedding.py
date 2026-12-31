@@ -2,6 +2,8 @@ from typing import Protocol
 
 import numpy as np
 
+from app.services.privacy import redact
+
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MAX_CHARS = 6000  # the embedding model reads about 2,000 tokens; longer text is cut
 
@@ -30,7 +32,7 @@ class GeminiEmbedder:
             raise EmbeddingUnavailable("GEMINI_API_KEY is not set, so matching is unavailable.")
         res = self._client.embeddings.create(
             model=self.model,
-            input=[t[:MAX_CHARS] for t in texts],
+            input=[redact(t)[:MAX_CHARS] for t in texts],
             dimensions=self.dimensions,
             encoding_format="float",
         )

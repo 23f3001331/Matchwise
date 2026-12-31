@@ -9,7 +9,11 @@ from datetime import date
 from pathlib import Path
 
 report = [f"# Evaluation results ({date.today()})"]
-for title, module in (("Retrieval", "scripts.eval_retrieval"), ("Coach", "scripts.eval_coach")):
+for title, module in (
+    ("Retrieval", "scripts.eval_retrieval"),
+    ("Coach", "scripts.eval_coach"),
+    ("Chunking", "scripts.eval_chunking"),
+):
     run = subprocess.run([sys.executable, "-m", module], capture_output=True, text=True)  # noqa: S603
     output = run.stdout if run.returncode == 0 else run.stdout + run.stderr[-1000:]
     print(output)

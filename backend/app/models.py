@@ -69,3 +69,9 @@ class Analysis(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
     resume: Mapped[Resume] = relationship()
+
+
+class RateCounter(Base):
+    __tablename__ = "rate_counters"
+    bucket: Mapped[str] = mapped_column(String(200), primary_key=True)
+    count: Mapped[int] = mapped_column(default=0)

@@ -13,6 +13,7 @@ from app.security import require_caller
 from app.services.container import Services, build_services
 from app.services.crypto import Vault
 from app.services.embedding import EmbeddingUnavailable
+from app.services.limits import rate_limit
 from app.services.llm_errors import explain
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -55,6 +56,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     app.state.services = services
     app.state.vault = vault
     app.state.session_factory = make_session_factory(engine)
+
+    app.middleware("http")(rate_limit)  # added before CORS, so 429 replies keep CORS headers
 
     app.add_middleware(
         CORSMiddleware,

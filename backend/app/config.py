@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     openrouter_api_key: str | None = None
     openrouter_model: str = "openai/gpt-4o-mini"
 
+    google_client_id: str | None = None  # enables Sign in with Google
+
     # --- database (users, resumes, history) ---
     database_url: str = "sqlite:///./matchwise.db"
 

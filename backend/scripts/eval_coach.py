@@ -1,4 +1,4 @@
-"""Does the coach judge evidence correctly? Old prompt against new. Uses 12 Gemini calls.
+"""Does the coach judge evidence correctly? Old prompt against new. 3 runs, 36 Gemini calls.
 
     python -m scripts.eval_coach
 
@@ -69,11 +69,14 @@ if __name__ == "__main__":
         raise SystemExit("Set GEMINI_API_KEY in .env first.")
     total = sum(len(e) for _, e in CASES)
     for name, system in (("old prompt", OLD_PROMPT), ("new prompt", SYSTEM_PROMPT)):
-        correct = 0
-        for number, (resume, expected) in enumerate(CASES, 1):
-            score, wrong = run(llm, system, resume, expected)
-            correct += score
-            for line in wrong:
-                print(f"  {name}, case {number}: {line}")
-            time.sleep(8)
-        print(f"{name}: {correct}/{total} verdicts correct")
+        runs = []
+        for attempt_number in range(3):  # answers vary, so one run proves little
+            correct = 0
+            for number, (resume, expected) in enumerate(CASES, 1):
+                score, wrong = run(llm, system, resume, expected)
+                correct += score
+                for line in wrong:
+                    print(f"  {name}, run {attempt_number + 1}, case {number}: {line}")
+                time.sleep(8)
+            runs.append(correct)
+        print(f"{name}: {runs} out of {total}, average {sum(runs) / len(runs):.1f}")

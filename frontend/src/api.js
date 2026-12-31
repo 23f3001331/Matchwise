@@ -56,6 +56,11 @@ export async function login(email, password) {
   setToken(access_token)
 }
 
+export async function googleLogin(credential) {
+  const { access_token } = await request('/auth/google', { method: 'POST', body: { credential }, auth: false })
+  setToken(access_token)
+}
+
 export const me = () => request('/auth/me')
 export const createResume = (text, label) => request('/resumes', { method: 'POST', body: { text, label } })
 export const createAnalysis = (resume_id, jd_text, jd_title = '') =>

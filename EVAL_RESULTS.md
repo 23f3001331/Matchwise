@@ -19,11 +19,18 @@ random  precision=0.039
 
 ## Coach
 ```
-old prompt: 17/17 verdicts correct
-  new prompt, case 1: Python: got absent, expected weak
-  new prompt, case 1: Docker: got absent, expected weak
-  new prompt, case 1: AWS: got absent, expected weak
-  new prompt, case 6: Machine learning: got absent, expected weak
-  new prompt, case 6: TensorFlow: got absent, expected weak
-new prompt: 12/17 verdicts correct
+old prompt, run 2, case 2: SQL: got None, expected absent
+  old prompt, run 3, case 6: Python: got None, expected absent
+old prompt: [17, 16, 16] out of 17, average 16.3
+  new prompt, run 1, case 3: SQL: got None, expected strong
+  new prompt, run 1, case 3: Docker: got None, expected absent
+new prompt: [15, 17, 17] out of 17, average 16.3
+```
+
+## Chunking
+```
+first 500 chars          vectors=72   precision@2=0.264
+first 1500 chars (live)  vectors=72   precision@2=0.410
+first 6000 chars         vectors=72   precision@2=0.410
+800-char chunks          vectors=367  precision@2=0.333
 ```

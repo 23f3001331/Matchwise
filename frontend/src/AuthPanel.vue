@@ -27,14 +27,15 @@
           {{ busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account' }}
         </button>
       </form>
+      <div v-if="clientId" ref="googleButton" style="margin-top: 14px"></div>
       <p class="sub" style="margin-top: 14px">No API keys or setup needed. Just sign in and start.</p>
     </section>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { login, register } from './api.js'
+import { onMounted, ref } from 'vue'
+import { googleLogin, login, register } from './api.js'
 
 const emit = defineEmits(['authed'])
 const mode = ref('login')
@@ -42,6 +43,30 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const busy = ref(false)
+
+const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+const googleButton = ref(null)
+
+async function onGoogle({ credential }) {
+  error.value = ''
+  try {
+    await googleLogin(credential)
+    emit('authed')
+  } catch (err) {
+    error.value = err.message
+  }
+}
+
+onMounted(() => {
+  if (!clientId) return
+  const script = document.createElement('script')
+  script.src = 'https://accounts.google.com/gsi/client'
+  script.onload = () => {
+    window.google.accounts.id.initialize({ client_id: clientId, callback: onGoogle })
+    window.google.accounts.id.renderButton(googleButton.value, { theme: 'outline', size: 'large' })
+  }
+  document.head.appendChild(script)
+})
 
 function setMode(m) {
   mode.value = m

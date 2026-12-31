@@ -9,6 +9,7 @@ from app.services import quota
 from app.services.crypto import VaultError
 from app.services.llm_errors import explain
 from app.services.llm_providers import PROVIDERS
+from app.services.privacy import redact
 from app.services.rag import build_rag_chain
 
 log = logging.getLogger("matchwise.ask")
@@ -65,7 +66,9 @@ def ask(body: AskRequest, request: Request, svc: Svc, db: DB, user: OptionalUser
             raise HTTPException(429, _quota_message(exc.scope, settings, vault)) from exc
     chain = build_rag_chain(svc.vectorstore, llm)
     try:
-        out = chain.invoke(body.model_dump(exclude={"top_k"}) | {"top_k": body.top_k})
+        fields = body.model_dump(exclude={"top_k"})
+        clean = {k: redact(v) if isinstance(v, str) else v for k, v in fields.items()}
+        out = chain.invoke(clean | {"top_k": body.top_k})
     except Exception as exc:  # network, quota, bad key, provider outage...
         log.warning("RAG chain failed (%s): %s", source, type(exc).__name__)
         raise HTTPException(502, explain(exc, own_key=source == "own")) from exc
